@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ml-service
+  namespace: career-guidance
+  labels:
+    app: career-guidance
+    component: ml-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: career-guidance
+      component: ml-service
+  template:
+    metadata:
+      labels:
+        app: career-guidance
+        component: ml-service
+    spec:
+      initContainers:
+      - name: train-model
+        image: careerguidanceacr.azurecr.io/career-guidance-ml-service:latest
+        imagePullPolicy: Always
+        command: ["python", "train_model.py"]
+        volumeMounts:
+        - name: ml-models
+          mountPath: /app/models
+      containers:
+      - name: ml-service
+        image: careerguidanceacr.azurecr.io/career-guidance-ml-service:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8001
+        env:
+        - name: MODEL_PATH
+          value: "/app/models/career_model.pkl"
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8001
+          initialDelaySeconds: 45
+          periodSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8001
+          initialDelaySeconds: 15
+          periodSeconds: 5
+          failureThreshold: 3
+        volumeMounts:
+        - name: ml-models
+          mountPath: /app/models
+      volumes:
+      - name: ml-models
+        persistentVolumeClaim:
+          claimName: ml-models-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ml-service
+  namespace: career-guidance
+  labels:
+    app: career-guidance
+    component: ml-service
+spec:
+  type: ClusterIP
+  selector:
+    app: career-guidance
+    component: ml-service
+  ports:
+  - protocol: TCP
+    port: 8001
+    targetPort: 8001
+    name: http
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ml-models-pvc
+  namespace: career-guidance
+  labels:
+    app: career-guidance
+    component: ml-service
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

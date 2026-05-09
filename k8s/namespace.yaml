@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: career-guidance
+  labels:
+    name: career-guidance
+    app: career-guidance

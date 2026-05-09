@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: career-guidance
+  labels:
+    app: career-guidance
+    component: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: career-guidance
+      component: backend
+  template:
+    metadata:
+      labels:
+        app: career-guidance
+        component: backend
+    spec:
+      containers:
+      - name: backend
+        image: careerguidanceacr.azurecr.io/career-guidance-backend:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8000
+        envFrom:
+        - configMapRef:
+            name: career-guidance-config
+        env:
+        - name: ML_SERVICE_URL
+          value: "http://ml-service:8001"
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          failureThreshold: 3
+        volumeMounts:
+        - name: backend-storage
+          mountPath: /app/data
+      volumes:
+      - name: backend-storage
+        persistentVolumeClaim:
+          claimName: backend-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  namespace: career-guidance
+  labels:
+    app: career-guidance
+    component: backend
+spec:
+  type: ClusterIP
+  selector:
+    app: career-guidance
+    component: backend
+  ports:
+  - protocol: TCP
+    port: 8000
+    targetPort: 8000
+    name: http
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backend-pvc
+  namespace: career-guidance
+  labels:
+    app: career-guidance
+    component: backend
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
