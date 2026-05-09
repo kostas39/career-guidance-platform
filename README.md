@@ -2,7 +2,7 @@
 
 A web app that takes your skills and interests and tells you which careers actually match them — with a breakdown of what you'd need to do to get there.
 
-**Live:** https://4.234.24.82.nip.io
+**Live:** https://career-guidance.uksouth.cloudapp.azure.com
 
 ---
 

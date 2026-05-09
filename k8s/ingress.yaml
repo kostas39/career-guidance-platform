@@ -10,7 +10,7 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-  - host: 4.234.24.82.nip.io
+  - host: career-guidance.uksouth.cloudapp.azure.com
     http:
       paths:
       - path: /api
@@ -29,5 +29,5 @@ spec:
               number: 80
   tls:
   - hosts:
-    - 4.234.24.82.nip.io
+    - career-guidance.uksouth.cloudapp.azure.com
     secretName: career-guidance-tls
